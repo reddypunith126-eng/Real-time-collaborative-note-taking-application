@@ -1,13 +1,13 @@
 # Collaborative Note-Taking App
 
-A React + Express + Socket.IO full-stack notes app for the AI Assisted Software Development Lab assignment.
+A React notes app with a local Express API and Vercel Functions deployment.
 
 ## Features
 - Create, read, update and delete notes (REST API)
 - Colour-coded masonry note cards
 - Pin notes, search notes, filter by tags
 - Markdown editor and preview
-- Live updates across browser tabs using Socket.IO
+- Live updates across browser tabs using periodic refresh
 - Export all notes to a `.md` file
 - Export/print notes to PDF using the browser print dialog
 
@@ -31,22 +31,17 @@ Requirements: Node.js 18 or newer.
 
 ## Deploy
 
-### Backend (Render)
-1. Push the project to GitHub.
-2. In Render, create a **New Web Service** connected to the repository.
-3. Set **Root Directory** to `server`.
-4. Build command: `npm install`
-5. Start command: `npm start`
-6. Add environment variable `CLIENT_URL` with your Vercel frontend URL (for example `https://your-app.vercel.app`).
-7. Deploy and copy the backend URL, for example `https://your-notes-api.onrender.com`.
+### Deploy the complete app on Vercel
+1. Push the project to GitHub and import the repository into Vercel.
+2. When Vercel detects multiple applications, import **client** as a standalone project. Its `api` directory contains the Vercel Functions; do not import the old `server` app.
+3. In the Vercel project, open **Storage**, create a **private Blob** store, and connect it to the project. This supplies the Blob credentials used by the API.
+4. Deploy the project. The frontend and API are served from the same Vercel URL.
+5. To test locally, install the client dependencies and start the existing local server and Vite client as described above. Local API requests are proxied to port 5000.
 
-### Frontend (Vercel)
-1. Import the same GitHub repository into Vercel.
-2. Set **Root Directory** to `client` (or keep repository root and use the included `vercel.json`).
-3. Add environment variable `VITE_API_URL` = your Render backend URL, with no trailing slash.
-4. Deploy/redeploy.
+The Vercel API stores each note in private Blob storage. Since Vercel Functions cannot host a persistent Socket.IO server, the client refreshes notes every three seconds instead. For local development, the existing Express server still stores notes in `server/notes.json`.
 
-Note: Vercel is suitable for hosting the React frontend. This project runs the persistent Express + Socket.IO server separately (for example on Render), because a normal Vercel serverless deployment is not a suitable always-on Socket.IO server. The included JSON-file storage is intended for a quick lab/demo. For durable production storage, replace it with MongoDB or another hosted database; Render's local filesystem may be ephemeral unless a persistent disk is configured.
+### Express backend CORS
+The Express server allows `https://collab-notes-delta.vercel.app` and `http://localhost:5173` by default. To allow additional origins, set `CORS_ALLOWED_ORIGINS` to a comma-separated list. The existing `CLIENT_URL` variable is also supported.
 
 ## API endpoints
 - `GET /api/health`

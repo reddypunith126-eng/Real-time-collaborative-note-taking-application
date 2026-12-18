@@ -11,10 +11,29 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'notes.json');
 const app = express();
 const server = createServer(app);
-const allowedOrigins = (process.env.CLIENT_URL || '*').split(',').map(x => x.trim());
-app.use(cors({ origin: allowedOrigins.includes('*') ? true : allowedOrigins }));
+const defaultAllowedOrigins = [
+  'https://collab-notes-delta.vercel.app',
+  'http://localhost:5173',
+];
+const configuredOrigins = [process.env.CORS_ALLOWED_ORIGINS, process.env.CLIENT_URL]
+  .filter(Boolean)
+  .flatMap(value => value.split(','))
+  .map(origin => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...configuredOrigins])];
+const corsOptions = {
+  origin(origin, callback) {
+    callback(null, !origin || allowedOrigins.includes(origin));
+  },
+  credentials: true,
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 204,
+};
+app.options('*', cors(corsOptions));
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
-const io = new Server(server, { cors: { origin: allowedOrigins.includes('*') ? '*' : allowedOrigins, methods: ['GET', 'POST', 'PUT', 'DELETE'] } });
+const io = new Server(server, { cors: { origin: allowedOrigins, credentials: true, methods: ['GET', 'POST', 'PUT', 'DELETE'] } });
 
 function readNotes() {
   try { return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
-import { io } from 'socket.io-client';
 import ReactMarkdown from 'react-markdown';
 import { Plus, Search, Pin, Pencil, Trash2, X, FileDown, FileText, Eye, Edit3, Wifi, WifiOff } from 'lucide-react';
 
@@ -20,17 +19,14 @@ export default function App() {
   const [error, setError] = useState('');
 
   async function loadNotes() {
-    try { const { data } = await api.get('/notes'); setNotes(data); setError(''); }
-    catch { setError('Cannot connect to the API. Check that the backend is running.'); }
+    try { const { data } = await api.get('/notes'); setNotes(data); setError(''); setOnline(true); }
+    catch { setError('Cannot connect to the API. Check that the backend is running.'); setOnline(false); }
   }
 
   useEffect(() => {
     loadNotes();
-    const socket = io(API || window.location.origin, { transports: ['websocket', 'polling'] });
-    socket.on('connect', () => setOnline(true));
-    socket.on('disconnect', () => setOnline(false));
-    socket.on('notes:changed', loadNotes);
-    return () => socket.disconnect();
+    const interval = window.setInterval(loadNotes, 3000);
+    return () => window.clearInterval(interval);
   }, []);
 
   const allTags = useMemo(() => ['All', ...new Set(notes.flatMap(n => n.tags || []))], [notes]);
